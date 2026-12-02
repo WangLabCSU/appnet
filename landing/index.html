@@ -3,6 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="中南大学生命科学学院 LISOM 实验室（王诗翔课题组）——计算肿瘤学与医学信息学应用平台，提供肿瘤多组学数据分析、可视化与开源工具。">
+    <meta property="og:title" content="WangLab - LISOM | 计算肿瘤学与医学信息学实验室">
+    <meta property="og:description" content="中南大学生命科学学院 LISOM 实验室（王诗翔课题组）——计算肿瘤学与医学信息学应用平台。">
+    <meta property="og:type" content="website">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧬</text></svg>">
     <title>WangLab - LISOM | 计算肿瘤学与医学信息学实验室</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -468,6 +473,22 @@
             color: var(--dark);
         }
 
+        .app-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .app-link.secondary {
+            border-color: rgba(224, 224, 224, 0.35);
+            color: var(--light);
+        }
+
+        .app-link.secondary:hover {
+            background: var(--light);
+            color: var(--dark);
+        }
+
         .links-section {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -700,7 +721,7 @@
                 <div class="stat-label" data-zh="学术论文" data-en="Publications">学术论文</div>
             </div>
             <div class="stat-card">
-                <div class="stat-number">2100+</div>
+                <div class="stat-number">2300+</div>
                 <div class="stat-label" data-zh="学术引用" data-en="Citations">学术引用</div>
             </div>
             <div class="stat-card">
@@ -730,13 +751,18 @@
                         <span class="app-tag">Deep Learning</span>
                         <span class="app-tag">ecDNA</span>
                     </div>
-                    <a href="/otk/" class="app-link">
-                        <span data-zh="进入应用" data-en="Launch">进入应用</span> →
-                    </a>
+                    <div class="app-actions">
+                        <a href="/otk/" class="app-link">
+                            <span data-zh="进入应用" data-en="Launch">进入应用</span> →
+                        </a>
+                        <a href="https://github.com/WangLabCSU/otk" target="_blank" class="app-link secondary">
+                            <span data-zh="GitHub" data-en="GitHub">GitHub</span> →
+                        </a>
+                    </div>
                 </div>
 
                 <div class="app-card">
-                    <div class="app-icon">�</div>
+                    <div class="app-icon">📊</div>
                     <h3 class="app-name">UCSCXena API</h3>
                     <p class="app-desc" data-zh="UCSC Xena数据分析API服务，支持TCGA癌症数据差异表达分析等。" data-en="API service for UCSC Xena data analysis, supporting TCGA differential expression analysis.">
                         UCSC Xena数据分析API服务，支持TCGA癌症数据差异表达分析等。
@@ -746,9 +772,14 @@
                         <span class="app-tag">FastAPI</span>
                         <span class="app-tag">TCGA</span>
                     </div>
-                    <a href="/ucscxena/" class="app-link">
-                        <span data-zh="进入应用" data-en="Launch">进入应用</span> →
-                    </a>
+                    <div class="app-actions">
+                        <a href="/ucscxena/" class="app-link">
+                            <span data-zh="进入应用" data-en="Launch">进入应用</span> →
+                        </a>
+                        <a href="https://github.com/lishensuo/UCSCXenaToolsPy" target="_blank" class="app-link secondary">
+                            <span data-zh="GitHub" data-en="GitHub">GitHub</span> →
+                        </a>
+                    </div>
                 </div>
             </div>
 
@@ -769,9 +800,14 @@
                         <span class="app-tag">Node.js</span>
                         <span class="app-tag">Visualization</span>
                     </div>
-                    <a href="https://openbiox.github.io/Bizard/" target="_blank" class="app-link">
-                        <span data-zh="进入应用" data-en="Launch">进入应用</span> →
-                    </a>
+                    <div class="app-actions">
+                        <a href="https://openbiox.github.io/Bizard/" target="_blank" class="app-link">
+                            <span data-zh="进入应用" data-en="Launch">进入应用</span> →
+                        </a>
+                        <a href="https://github.com/openbiox/Bizard" target="_blank" class="app-link secondary">
+                            <span data-zh="GitHub" data-en="GitHub">GitHub</span> →
+                        </a>
+                    </div>
                 </div>
             </div>
 
@@ -792,9 +828,14 @@
                         <span class="app-tag">Shiny</span>
                         <span class="app-tag">Genomics</span>
                     </div>
-                    <a href="http://biotree.top:38124/UCSCXenaShiny" target="_blank" class="app-link">
-                        <span data-zh="进入应用" data-en="Launch">进入应用</span> →
-                    </a>
+                    <div class="app-actions">
+                        <a href="http://biotree.top:38124/UCSCXenaShiny/" target="_blank" class="app-link">
+                            <span data-zh="进入应用" data-en="Launch">进入应用</span> →
+                        </a>
+                        <a href="https://github.com/openbiox/UCSCXenaShiny" target="_blank" class="app-link secondary">
+                            <span data-zh="GitHub" data-en="GitHub">GitHub</span> →
+                        </a>
+                    </div>
                 </div>
 
                 <div class="app-card">
@@ -808,9 +849,11 @@
                         <span class="app-tag">Shiny</span>
                         <span class="app-tag">circRNA</span>
                     </div>
-                    <a href="http://biotree.top:38124/TCCIA" target="_blank" class="app-link">
-                        <span data-zh="进入应用" data-en="Launch">进入应用</span> →
-                    </a>
+                    <div class="app-actions">
+                        <a href="http://biotree.top:38124/TCCIA/" target="_blank" class="app-link">
+                            <span data-zh="进入应用" data-en="Launch">进入应用</span> →
+                        </a>
+                    </div>
                 </div>
 
                 <div class="app-card">
@@ -824,9 +867,14 @@
                         <span class="app-tag">Shiny</span>
                         <span class="app-tag">Immunology</span>
                     </div>
-                    <a href="http://biotree.top:38124/ImmunoFusion/" target="_blank" class="app-link">
-                        <span data-zh="进入应用" data-en="Launch">进入应用</span> →
-                    </a>
+                    <div class="app-actions">
+                        <a href="http://biotree.top:38124/ImmunoFusion/" target="_blank" class="app-link">
+                            <span data-zh="进入应用" data-en="Launch">进入应用</span> →
+                        </a>
+                        <a href="https://github.com/OncoHarmony-Network/ImmunoFusion" target="_blank" class="app-link secondary">
+                            <span data-zh="GitHub" data-en="GitHub">GitHub</span> →
+                        </a>
+                    </div>
                 </div>
 
                 <div class="app-card">
@@ -840,9 +888,58 @@
                         <span class="app-tag">Shiny</span>
                         <span class="app-tag">Immunology</span>
                     </div>
-                    <a href="http://biotree.top:38124/IOBRportal/" target="_blank" class="app-link">
-                        <span data-zh="进入应用" data-en="Launch">进入应用</span> →
-                    </a>
+                    <div class="app-actions">
+                        <a href="http://biotree.top:38124/IOBRportal/" target="_blank" class="app-link">
+                            <span data-zh="进入应用" data-en="Launch">进入应用</span> →
+                        </a>
+                        <a href="https://github.com/IOBR/IOBRportal" target="_blank" class="app-link secondary">
+                            <span data-zh="GitHub" data-en="GitHub">GitHub</span> →
+                        </a>
+                    </div>
+                </div>
+
+                <div class="app-card">
+                    <div class="app-icon">💊</div>
+                    <h3 class="app-name">PERCEPTIONx</h3>
+                    <p class="app-desc" data-zh="单细胞肿瘤转录组药物反应与耐药预测平台，基于 DepMap 训练模型，在克隆与患者水平评估药物敏感性并生成发表级图表。" data-en="Personalized drug response and resistance prediction from single-cell tumor transcriptomics, scoring sensitivity at clone and patient levels with publication-ready figures.">
+                        单细胞肿瘤转录组药物反应与耐药预测平台，基于 DepMap 训练模型，在克隆与患者水平评估药物敏感性并生成发表级图表。
+                    </p>
+                    <div class="app-tags">
+                        <span class="app-tag">R</span>
+                        <span class="app-tag">Shiny</span>
+                        <span class="app-tag">Single-cell</span>
+                        <span class="app-tag">Drug Response</span>
+                    </div>
+                    <div class="app-actions">
+                        <a href="http://biotree.top:38124/PERCEPTIONx/" target="_blank" class="app-link">
+                            <span data-zh="进入应用" data-en="Launch">进入应用</span> →
+                        </a>
+                        <a href="https://github.com/WangLabCSU/PERCEPTIONx" target="_blank" class="app-link secondary">
+                            <span data-zh="GitHub" data-en="GitHub">GitHub</span> →
+                        </a>
+                    </div>
+                </div>
+
+                <div class="app-card">
+                    <div class="app-icon">🧩</div>
+                    <h3 class="app-name">TCASIA</h3>
+                    <p class="app-desc" data-zh="癌症可变剪接免疫治疗图谱，整合 29 个队列、4000+ 样本，连接剪接扰动与肿瘤免疫治疗。" data-en="Integrative atlas of alternative splicing landscapes for cancer immunotherapy, harmonizing 4,000+ samples across 29 cohorts.">
+                        癌症可变剪接免疫治疗图谱，整合 29 个队列、4000+ 样本，连接剪接扰动与肿瘤免疫治疗。
+                    </p>
+                    <div class="app-tags">
+                        <span class="app-tag">R</span>
+                        <span class="app-tag">Shiny</span>
+                        <span class="app-tag">Alternative Splicing</span>
+                        <span class="app-tag">Immunotherapy</span>
+                    </div>
+                    <div class="app-actions">
+                        <a href="http://biotree.top:38124/TCASIA/" target="_blank" class="app-link">
+                            <span data-zh="进入应用" data-en="Launch">进入应用</span> →
+                        </a>
+                        <a href="https://github.com/OncoHarmony-Network/TCASIA" target="_blank" class="app-link secondary">
+                            <span data-zh="GitHub" data-en="GitHub">GitHub</span> →
+                        </a>
+                    </div>
                 </div>
             </div>
 
@@ -863,9 +960,11 @@
                         <span class="app-tag">Web</span>
                         <span class="app-tag">Bioinformatics</span>
                     </div>
-                    <a href="https://hiplot.cn/" target="_blank" class="app-link">
-                        <span data-zh="进入应用" data-en="Launch">进入应用</span> →
-                    </a>
+                    <div class="app-actions">
+                        <a href="https://hiplot.cn/" target="_blank" class="app-link">
+                            <span data-zh="进入应用" data-en="Launch">进入应用</span> →
+                        </a>
+                    </div>
                 </div>
 
                 <div class="app-card">
@@ -879,9 +978,14 @@
                         <span class="app-tag">Workflow</span>
                         <span class="app-tag">Bioinformatics</span>
                     </div>
-                    <a href="https://openbiox.github.io/Bizard/" target="_blank" class="app-link">
-                        <span data-zh="进入应用" data-en="Launch">进入应用</span> →
-                    </a>
+                    <div class="app-actions">
+                        <a href="https://openbiox.github.io/Bizard/" target="_blank" class="app-link">
+                            <span data-zh="进入应用" data-en="Launch">进入应用</span> →
+                        </a>
+                        <a href="https://github.com/openbiox/Bizard" target="_blank" class="app-link secondary">
+                            <span data-zh="GitHub" data-en="GitHub">GitHub</span> →
+                        </a>
+                    </div>
                 </div>
             </div>
 
@@ -902,9 +1006,14 @@
                         <span class="app-tag">React</span>
                         <span class="app-tag">Full Stack</span>
                     </div>
-                    <a href="/demo1/" class="app-link">
-                        <span data-zh="进入应用" data-en="Launch">进入应用</span> →
-                    </a>
+                    <div class="app-actions">
+                        <a href="/demo1/" target="_blank" class="app-link">
+                            <span data-zh="进入应用" data-en="Launch">进入应用</span> →
+                        </a>
+                        <a href="https://github.com/WangLabCSU/appnet/tree/main/apps/demo1" target="_blank" class="app-link secondary">
+                            <span data-zh="GitHub" data-en="GitHub">GitHub</span> →
+                        </a>
+                    </div>
                 </div>
 
                 <div class="app-card">
@@ -918,9 +1027,14 @@
                         <span class="app-tag">Statistics</span>
                         <span class="app-tag">Monolith</span>
                     </div>
-                    <a href="/demo2/" class="app-link">
-                        <span data-zh="进入应用" data-en="Launch">进入应用</span> →
-                    </a>
+                    <div class="app-actions">
+                        <a href="/demo2/" target="_blank" class="app-link">
+                            <span data-zh="进入应用" data-en="Launch">进入应用</span> →
+                        </a>
+                        <a href="https://github.com/WangLabCSU/appnet/tree/main/apps/demo2" target="_blank" class="app-link secondary">
+                            <span data-zh="GitHub" data-en="GitHub">GitHub</span> →
+                        </a>
+                    </div>
                 </div>
             </div>
         </section>
@@ -996,8 +1110,8 @@
                 <div class="pi-info">
                     <h2 class="pi-name chinese-text" data-zh="王诗翔" data-en="Shixiang Wang">王诗翔</h2>
                     <p class="pi-title" data-zh="特聘副教授 · 硕士生导师" data-en="Associate Professor · Master's Supervisor">特聘副教授 · 硕士生导师</p>
-                    <p class="pi-bio" data-zh="研究方向包括肿瘤（免疫治疗）组学大数据资源整合与数据挖掘，前沿创新的（肿瘤）生物信息学算法与工具研究与应用。发表SCI论文40余篇，谷歌学术引用2100余次。" data-en="Research focuses on cancer (immunotherapy) omics data integration and mining, innovative bioinformatics algorithms and tools development. Published 40+ SCI papers with 2100+ citations.">
-                        研究方向包括肿瘤（免疫治疗）组学大数据资源整合与数据挖掘，前沿创新的（肿瘤）生物信息学算法与工具研究与应用。发表SCI论文40余篇，谷歌学术引用2100余次。
+                    <p class="pi-bio" data-zh="研究方向包括肿瘤（免疫治疗）组学大数据资源整合与数据挖掘，前沿创新的（肿瘤）生物信息学算法与工具研究与应用。发表SCI论文40余篇，谷歌学术引用2300余次。" data-en="Research focuses on cancer (immunotherapy) omics data integration and mining, innovative bioinformatics algorithms and tools development. Published 40+ SCI papers with 2300+ citations.">
+                        研究方向包括肿瘤（免疫治疗）组学大数据资源整合与数据挖掘，前沿创新的（肿瘤）生物信息学算法与工具研究与应用。发表SCI论文40余篇，谷歌学术引用2300余次。
                     </p>
                     <div class="pi-links">
                         <a href="https://faculty.csu.edu.cn/wangshixiang" target="_blank" class="pi-link">
@@ -1043,7 +1157,7 @@
                 <a href="https://oncoharmony-network.github.io/" target="_blank">OncoHarmony</a>
             </div>
             <p class="footer-text" style="margin-top: 15px;">
-                © 2024 WangLab · <span data-zh="中南大学生命科学学院" data-en="School of Life Sciences, CSU">中南大学生命科学学院</span>
+                © 2026 WangLab · <span data-zh="中南大学生命科学学院" data-en="School of Life Sciences, CSU">中南大学生命科学学院</span>
             </p>
             <!-- 访问统计 -->
             <div class="footer-stats" style="margin-top: 10px; font-size: 0.85rem; opacity: 0.7;">
