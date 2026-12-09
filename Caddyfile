@@ -77,10 +77,10 @@
     }
     redir /labapi /labapi/ 308
 
-    handle_path /tcria/* {
+    handle_path /tceria/* {
         reverse_proxy localhost:9527
     }
-    redir /tcria /tcria/ 308
+    redir /tceria /tceria/ 308
 
     @landing path /
     handle @landing {
