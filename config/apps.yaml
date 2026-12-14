@@ -192,15 +192,22 @@ apps:
         type: full
         strip_prefix: true
 
-  # 示例：如何禁用应用（保留配置但暂时不用）
-  # - name: oldapp
-  #   type: monolith
-  #   enabled: false
-  #   description: "Disabled application example"
-  #   routes:
-  #     - path: /oldapp
-  #       target: localhost:28000
-  #       type: full
+  # 企业微信打卡数据 API - 公开只读（默认最近 30 天），每日增量入库
+  # 外部访问：https://lisom.work/wecom-attendance/api/v1/attendance
+  # 凭据在 apps/wecom-attendance/.env（已 gitignore）；仅手动同步接口需要 token
+  - name: wecom-attendance
+    type: custom
+    description: "WeCom attendance data API (daily incremental sync)"
+    start_script: start.sh
+    env:
+      API_HOST: 127.0.0.1
+      API_PORT: 28893
+      WECOM_ROOT_PATH: /wecom-attendance
+    routes:
+      - path: /wecom-attendance
+        target: localhost:28893
+        type: full
+        strip_prefix: true
 
   # RStudio Server - 反向代理到本地 RStudio
   - name: rstudio

@@ -75,6 +75,15 @@ config/dgx-warmup.env
 warmup-payloads/*
 !warmup-payloads/README.md
 
+# 企业微信打卡 API 运行时数据与虚拟环境
+apps/wecom-attendance/venv/
+apps/wecom-attendance/data/
+apps/wecom-attendance/logs/
+
+# Python 缓存
+__pycache__/
+*.pyc
+
 # 证书与密钥类文件(防误提交)
 *.key
 *.pem
