@@ -55,6 +55,11 @@
     }
     redir /bizard-mcp /bizard-mcp/ 308
 
+    handle_path /wecom-attendance/* {
+        reverse_proxy localhost:28893
+    }
+    redir /wecom-attendance /wecom-attendance/ 308
+
     handle_path /rstudio/* {
         reverse_proxy localhost:8787 {
             header_up X-RStudio-Root-Path /rstudio
@@ -88,7 +93,7 @@
     }
 
     @static {
-        path *.jpeg *.jpg *.png *.gif *.svg *.css *.js *.ico
+        path *.jpeg *.jpg *.png *.gif *.svg *.css *.js *.ico *.txt *.xml
         file
     }
     handle @static {

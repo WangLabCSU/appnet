@@ -149,7 +149,7 @@ if landing_enabled:
     lines.append(f"    }}")
     lines.append("")
     lines.append(f"    @static {{")
-    lines.append(f"        path *.jpeg *.jpg *.png *.gif *.svg *.css *.js *.ico")
+    lines.append(f"        path *.jpeg *.jpg *.png *.gif *.svg *.css *.js *.ico *.txt *.xml")
     lines.append(f"        file")
     lines.append(f"    }}")
     lines.append(f"    handle @static {{")
