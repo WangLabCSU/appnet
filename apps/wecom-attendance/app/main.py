@@ -171,8 +171,9 @@ def index():
         "endpoints": {
             "GET /api/v1/health": "服务与数据状态",
             "GET /api/v1/users": "成员与部门",
-            "GET /api/v1/attendance": "打卡明细（start/end/userid/type/exception/department/limit/offset/order）",
-            "GET /api/v1/attendance/summary": "按人汇总（start/end/department）",
+            "GET /api/v1/attendance": "打卡明细（start/end/userid/type/exception/department/include_missing/with_leave/limit/offset/order）",
+            "GET /api/v1/attendance/summary": "按人汇总（含请假与缺卡解释）",
+            "GET /api/v1/leaves": "请假/外出审批（start/end/userid/type/limit/offset）",
             "GET /api/v1/stats/daily": "按日统计（start/end/department）",
             "GET /api/v1/export.csv": "CSV 导出（start/end/department）",
             "GET /api/v1/sync/status": "同步记录",
@@ -188,6 +189,7 @@ def health():
         "status": "ok",
         "records": st["records"],
         "users": st["users"],
+        "leaves": st["leaves"],
         "first_record": st["first_record"],
         "last_record": st["last_record"],
         "last_success_at": st["last_success_at"],
@@ -216,15 +218,23 @@ def attendance(
         default=False,
         description="是否包含企微生成的“未打卡”缺卡标记（默认不包含，只返回真实打卡）",
     ),
+    with_leave: bool = Query(
+        default=False,
+        description="是否附带当天的请假/外出审批信息（leaves、on_leave）",
+    ),
     limit: int = Query(default=200, ge=1, le=5000),
     offset: int = Query(default=0, ge=0),
     order: str = Query(default="asc", pattern="^(asc|desc)$"),
 ):
     uids = [u.strip() for u in userid.split(",") if u.strip()] if userid else None
     types = [t.strip() for t in type.split(",") if t.strip()] if type else None
-    return wecom.query_records(
-        start, end, uids, types, exception, department, include_missing, limit, offset, order
-    )
+    try:
+        return wecom.query_records(
+            start, end, uids, types, exception, department, include_missing, with_leave,
+            limit, offset, order
+        )
+    except ValueError as exc:
+        raise HTTPException(400, f"参数格式错误: {exc}")
 
 
 @app.get("/api/v1/attendance/summary")
@@ -233,7 +243,27 @@ def attendance_summary(
     end: str | None = None,
     department: str | None = None,
 ):
-    return wecom.summary(start, end, department)
+    try:
+        return wecom.summary(start, end, department)
+    except ValueError as exc:
+        raise HTTPException(400, f"参数格式错误: {exc}")
+
+
+@app.get("/api/v1/leaves")
+def leaves(
+    start: str | None = None,
+    end: str | None = None,
+    userid: str | None = Query(default=None, description="多个用逗号分隔"),
+    type: str | None = Query(default=None, description="事假/病假/年假/其他等，多个用逗号分隔"),
+    limit: int = Query(default=200, ge=1, le=5000),
+    offset: int = Query(default=0, ge=0),
+):
+    uids = [u.strip() for u in userid.split(",") if u.strip()] if userid else None
+    types = [t.strip() for t in type.split(",") if t.strip()] if type else None
+    try:
+        return wecom.query_leaves(start, end, uids, types, limit, offset)
+    except ValueError as exc:
+        raise HTTPException(400, f"参数格式错误: {exc}")
 
 
 @app.get("/api/v1/stats/daily")
@@ -242,7 +272,10 @@ def stats_daily(
     end: str | None = None,
     department: str | None = None,
 ):
-    return wecom.daily_stats(start, end, department)
+    try:
+        return wecom.daily_stats(start, end, department)
+    except ValueError as exc:
+        raise HTTPException(400, f"参数格式错误: {exc}")
 
 
 @app.get("/api/v1/sync/status")

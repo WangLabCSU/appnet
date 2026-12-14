@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sqlite3
 import threading
 import time
@@ -78,6 +79,25 @@ CREATE TABLE IF NOT EXISTS sync_runs (
     status TEXT,
     message TEXT
 );
+CREATE TABLE IF NOT EXISTS leaves (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    sp_number TEXT,
+    userid TEXT NOT NULL,
+    name TEXT,
+    departments TEXT,
+    date TEXT NOT NULL,
+    leave_type TEXT,
+    title TEXT,
+    description TEXT,
+    duration_value REAL,
+    duration_unit TEXT,
+    start_text TEXT,
+    end_text TEXT,
+    synced_at INTEGER NOT NULL,
+    UNIQUE(sp_number, userid, date)
+);
+CREATE INDEX IF NOT EXISTS idx_leave_date ON leaves(date);
+CREATE INDEX IF NOT EXISTS idx_leave_user ON leaves(userid, date);
 CREATE TABLE IF NOT EXISTS state (
     key TEXT PRIMARY KEY,
     value TEXT
@@ -224,6 +244,18 @@ class WeComClient:
         )
         return data.get("checkindata", []) or []
 
+    def checkin_daydata(self, userids: list[str], start: int, end: int) -> list[dict]:
+        """打卡日报，含与考勤联动的请假/外出审批（holiday_infos）。"""
+        data = self._post(
+            "checkin/getcheckin_daydata",
+            {
+                "starttime": int(start),
+                "endtime": int(end),
+                "useridlist": userids,
+            },
+        )
+        return data.get("datas", []) or []
+
 
 # ---------------------------------------------------------------- sync
 
@@ -257,6 +289,7 @@ def sync(days: int | None = None, full: bool = False) -> dict:
         run_id = cur.lastrowid
 
     fetched = inserted = 0
+    leaves_fetched = leaves_inserted = 0
     try:
         users = client.users()
         with connect() as conn:
@@ -278,12 +311,18 @@ def sync(days: int | None = None, full: bool = False) -> dict:
                 records = client.checkin_records(batch, chunk_start, chunk_end)
                 fetched += len(records)
                 inserted += _store_records(records, user_map, now)
+
+                daydata = client.checkin_daydata(batch, chunk_start, chunk_end)
+                n_leave, n_leave_new = _store_leaves(daydata, user_map, now)
+                leaves_fetched += n_leave
+                leaves_inserted += n_leave_new
             chunk_start = chunk_end + 1
 
         with connect() as conn:
             conn.execute(
                 "UPDATE sync_runs SET finished_at=?, fetched=?, inserted=?, status=?, message=? WHERE id=?",
-                (int(time.time()), fetched, inserted, "success", f"users={len(userids)}", run_id),
+                (int(time.time()), fetched, inserted, "success",
+                 f"users={len(userids)} leaves={leaves_fetched}/{leaves_inserted}", run_id),
             )
         set_state("last_success_end", str(now))
         set_state("last_success_at", _fmt(now))
@@ -294,6 +333,8 @@ def sync(days: int | None = None, full: bool = False) -> dict:
             "to": _fmt(now),
             "fetched": fetched,
             "inserted": inserted,
+            "leaves_fetched": leaves_fetched,
+            "leaves_inserted": leaves_inserted,
         }
     except Exception as exc:
         with connect() as conn:
@@ -344,7 +385,118 @@ def _store_records(records: list[dict], user_map: dict[str, dict], now: int) -> 
         return conn.total_changes - before
 
 
-# ---------------------------------------------------------------- queries
+LEAVE_TYPES = ("事假", "病假", "年假", "调休", "婚假", "产假", "陪产假", "丧假", "哺乳假", "审批打卡")
+
+
+def _text_of(field: dict | None) -> str:
+    if not field:
+        return ""
+    return "".join(t.get("text", "") for t in field.get("data", []) or [])
+
+
+def _parse_leave(title: str) -> tuple[str, float | None, str | None]:
+    """从“病假2.4小时”这类标题中解析类型与时长。"""
+    leave_type = "其他"
+    for t in LEAVE_TYPES:
+        if t in title:
+            leave_type = t
+            break
+    m = re.search(r"(\d+(?:\.\d+)?)\s*(小时|天|分钟)", title)
+    if not m:
+        return leave_type, None, None
+    value = float(m.group(1))
+    unit = m.group(2)
+    if unit == "分钟":
+        value = round(value / 60, 3)
+        unit = "小时"
+    return leave_type, value, unit
+
+
+def _parse_range(desc: str) -> tuple[str | None, str | None]:
+    m = re.match(r"(.+?)\s*-\s*(.+)", desc.strip())
+    return (m.group(1).strip(), m.group(2).strip()) if m else (None, None)
+
+
+def _store_leaves(datas: list[dict], user_map: dict[str, dict], now: int) -> tuple[int, int]:
+    """写入打卡日报中与考勤联动的请假/外出审批，按 (审批单号, 人, 日期) 去重。"""
+    rows = []
+    for item in datas:
+        holidays = item.get("holiday_infos") or []
+        if not holidays:
+            continue
+        base = item.get("base_info", {}) or {}
+        uid = base.get("acctid") or base.get("userid") or ""
+        raw_date = base.get("date")
+        if isinstance(raw_date, (int, float)):
+            ts = raw_date / 1000 if raw_date > 100_000_000_000 else raw_date
+            day = datetime.fromtimestamp(ts, TZ).strftime("%Y-%m-%d")
+        else:
+            day = str(raw_date or "")
+        u = user_map.get(uid, {})
+        for h in holidays:
+            title = _text_of(h.get("sp_title"))
+            desc = _text_of(h.get("sp_description"))
+            leave_type, value, unit = _parse_leave(title)
+            start_text, end_text = _parse_range(desc)
+            rows.append((
+                h.get("sp_number"), uid, u.get("name", ""), u.get("departments", ""),
+                day, leave_type, title, desc, value, unit, start_text, end_text, now,
+            ))
+    if not rows:
+        return 0, 0
+    with _lock, connect() as conn:
+        before = conn.total_changes
+        conn.executemany(
+            "INSERT OR IGNORE INTO leaves(sp_number, userid, name, departments, date, "
+            "leave_type, title, description, duration_value, duration_unit, "
+            "start_text, end_text, synced_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            rows,
+        )
+        return len(rows), conn.total_changes - before
+
+
+def query_leaves(start: str | None, end: str | None, userids: list[str] | None = None,
+                 types: list[str] | None = None, limit: int = 200, offset: int = 0) -> dict:
+    now = datetime.now(TZ)
+    default_start = (now - timedelta(days=29)).strftime("%Y-%m-%d")
+
+    def to_day(value: str | None, default: str) -> str:
+        if not value:
+            return default
+        value = value.strip()
+        if value.isdigit():
+            ts = int(value)
+            ts = ts / 1000 if ts > 100_000_000_000 else ts
+            return datetime.fromtimestamp(ts, TZ).strftime("%Y-%m-%d")
+        return value
+
+    start_day = to_day(start, default_start)
+    end_day = to_day(end, now.strftime("%Y-%m-%d"))
+    where = ["date BETWEEN ? AND ?"]
+    params: list = [start_day, end_day]
+    if userids:
+        where.append(f"userid IN ({','.join('?' * len(userids))})")
+        params += userids
+    if types:
+        where.append(f"leave_type IN ({','.join('?' * len(types))})")
+        params += types
+    clause = " AND ".join(where)
+    with connect() as conn:
+        total = conn.execute(f"SELECT COUNT(*) c FROM leaves WHERE {clause}", params).fetchone()["c"]
+        rows = conn.execute(
+            f"SELECT * FROM leaves WHERE {clause} ORDER BY date, userid LIMIT ? OFFSET ?",
+            params + [limit, offset],
+        ).fetchall()
+    return {
+        "range": {"start": start_day, "end": end_day},
+        "total": total,
+        "count": len(rows),
+        "offset": offset,
+        "limit": limit,
+        "has_more": offset + len(rows) < total,
+        "note": "仅包含与考勤联动的请假/外出审批（来源：打卡日报 holiday_infos）",
+        "leaves": [dict(r) for r in rows],
+    }
 
 
 def _parse_time(value: str | None, default: int, end_of_day: bool = False) -> int:
@@ -380,6 +532,7 @@ def _decorate(row: dict) -> dict:
 def query_records(start: str | None, end: str | None, userids: list[str] | None = None,
                   types: list[str] | None = None, exception: bool | None = None,
                   department: str | None = None, include_missing: bool = False,
+                  with_leave: bool = False,
                   limit: int = 200, offset: int = 0, order: str = "asc") -> dict:
     now = int(time.time())
     st = _parse_time(start, default_start_ts())
@@ -418,6 +571,22 @@ def query_records(start: str | None, end: str | None, userids: list[str] | None 
     records = [_decorate(dict(r)) for r in rows]
     start_day = datetime.fromtimestamp(st, TZ).date()
     end_day = datetime.fromtimestamp(en, TZ).date()
+    if with_leave and records:
+        leave_map: dict[tuple[str, str], list[dict]] = {}
+        uids = sorted({r["userid"] for r in records})
+        with connect() as conn:
+            lrows = conn.execute(
+                "SELECT sp_number, userid, name, date, leave_type, title, "
+                "duration_value, duration_unit, start_text, end_text "
+                "FROM leaves WHERE date BETWEEN ? AND ? "
+                f"AND userid IN ({','.join('?' * len(uids))})",
+                [start_day.isoformat(), end_day.isoformat()] + uids,
+            ).fetchall()
+        for lr in lrows:
+            leave_map.setdefault((lr["userid"], lr["date"]), []).append(dict(lr))
+        for r in records:
+            r["leaves"] = leave_map.get((r["userid"], r.get("date")), [])
+            r["on_leave"] = bool(r["leaves"])
     return {
         "range": {
             "start": _fmt(st),
@@ -426,6 +595,7 @@ def query_records(start: str | None, end: str | None, userids: list[str] | None 
             "timezone": "Asia/Shanghai",
         },
         "include_missing": include_missing,
+        "with_leave": with_leave,
         "total": total,
         "count": len(records),
         "offset": offset,
@@ -466,12 +636,44 @@ def summary(start: str | None, end: str | None, department: str | None = None) -
         d["first_checkin"] = _fmt(d["first_checkin"]) if d["first_checkin"] else None
         d["last_checkin"] = _fmt(d["last_checkin"]) if d["last_checkin"] else None
         items.append(d)
+
+    # 请假情况：按人统计请假条数，以及“缺卡标记落在请假日期上”的数量
+    s_day = datetime.fromtimestamp(st, TZ).date().isoformat()
+    e_day = datetime.fromtimestamp(en, TZ).date().isoformat()
+    leave_cnt: dict[str, int] = {}
+    missing_on_leave: dict[str, int] = {}
+    with connect() as conn:
+        for r in conn.execute(
+            "SELECT userid, COUNT(*) c FROM leaves WHERE date BETWEEN ? AND ? GROUP BY userid",
+            (s_day, e_day),
+        ).fetchall():
+            leave_cnt[r["userid"]] = r["c"]
+        for r in conn.execute(
+            "SELECT a.userid, COUNT(DISTINCT a.id) c FROM attendance a "
+            "JOIN leaves l ON a.userid=l.userid "
+            "AND date(a.checkin_time,'unixepoch','+8 hours')=l.date "
+            "WHERE a.checkin_time BETWEEN ? AND ? AND a.exception_type LIKE '%未打卡%' "
+            "GROUP BY a.userid",
+            (st, en),
+        ).fetchall():
+            missing_on_leave[r["userid"]] = r["c"]
+    for d in items:
+        d["leaves"] = leave_cnt.get(d["userid"], 0)
+        d["missing_on_leave"] = missing_on_leave.get(d["userid"], 0)
+        d["missing_unexplained"] = max(0, d["missing"] - d["missing_on_leave"])
+
     return {
         "range": {"start": _fmt(st), "end": _fmt(en), "timezone": "Asia/Shanghai"},
         "count": len(items),
         "punches": sum(d["punches"] for d in items),
         "missing": sum(d["missing"] for d in items),
-        "note": "punches 仅统计真实打卡动作；missing 为企微按排班生成的缺卡标记",
+        "leaves": sum(d["leaves"] for d in items),
+        "missing_on_leave": sum(d["missing_on_leave"] for d in items),
+        "missing_unexplained": sum(d["missing_unexplained"] for d in items),
+        "note": (
+            "punches 仅统计真实打卡；missing 为企微缺卡标记；"
+            "missing_on_leave 指缺卡标记落在有请假记录的日期上（按日期匹配，非精确时段覆盖）"
+        ),
         "users": items,
     }
 
@@ -502,11 +704,21 @@ def daily_stats(start: str | None, end: str | None, department: str | None = Non
             params,
         ).fetchall()
     daily = [dict(r) for r in rows]
+    s_day = datetime.fromtimestamp(st, TZ).date().isoformat()
+    e_day = datetime.fromtimestamp(en, TZ).date().isoformat()
+    with connect() as conn:
+        leave_by_day = {r["date"]: r["c"] for r in conn.execute(
+            "SELECT date, COUNT(*) c FROM leaves WHERE date BETWEEN ? AND ? GROUP BY date",
+            (s_day, e_day),
+        ).fetchall()}
+    for d in daily:
+        d["leaves"] = leave_by_day.get(d["date"], 0)
     return {
         "range": {"start": _fmt(st), "end": _fmt(en), "timezone": "Asia/Shanghai"},
         "count": len(daily),
         "punches": sum(d["punches"] for d in daily),
         "missing": sum(d["missing"] for d in daily),
+        "leaves": sum(d["leaves"] for d in daily),
         "daily": daily,
     }
 
@@ -517,6 +729,7 @@ def sync_status(limit: int = 10) -> dict:
             "SELECT * FROM sync_runs ORDER BY id DESC LIMIT ?", (limit,)).fetchall()]
         total = conn.execute("SELECT COUNT(*) c FROM attendance").fetchone()["c"]
         users = conn.execute("SELECT COUNT(*) c FROM users").fetchone()["c"]
+        leaves = conn.execute("SELECT COUNT(*) c FROM leaves").fetchone()["c"]
         first = conn.execute("SELECT MIN(checkin_time) t FROM attendance").fetchone()["t"]
         last = conn.execute("SELECT MAX(checkin_time) t FROM attendance").fetchone()["t"]
     for r in runs:
@@ -526,6 +739,7 @@ def sync_status(limit: int = 10) -> dict:
     return {
         "records": total,
         "users": users,
+        "leaves": leaves,
         "first_record": _fmt(first) if first else None,
         "last_record": _fmt(last) if last else None,
         "last_success_at": get_state("last_success_at"),
